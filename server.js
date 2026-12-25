@@ -73,7 +73,7 @@ const MIME = { '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; chars
 const send = (res, code, type, b) => { res.writeHead(code, { 'Content-Type': type, 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN' }); res.end(b); };
 const sendFile = (res, f) => fs.readFile(f, (e, b) => e ? send(res, 404, 'text/plain; charset=utf-8', 'Không tìm thấy') : send(res, 200, MIME[path.extname(f)], b));
 
-http.createServer(async (req, res) => {
+const server = http.createServer(async (req, res) => {
   try {
     const p = new URL(req.url, 'http://x').pathname;
     if (p.startsWith('/api/')) {
@@ -100,7 +100,15 @@ http.createServer(async (req, res) => {
     if (!known) console.error(e);
     if (!res.headersSent) send(res, known ? e.code : 500, 'application/json; charset=utf-8', JSON.stringify({ error: known ? e.message : 'Máy chủ gặp lỗi.' }));
   }
-}).listen(PORT, () => {
-  console.log(`Website:  http://localhost:${PORT}\nQuản trị: http://localhost:${PORT}/login`);
-  if (!read('admin')) console.log(`\nChưa có tài khoản quản trị. Mã cài đặt: ${setupCode}`);
 });
+
+(async () => {
+  if (!read('admin') && process.env.ADMIN_USER && process.env.ADMIN_PASS) {
+    await savePass(str(process.env.ADMIN_USER, 60), process.env.ADMIN_PASS);
+    console.log('Đã tạo tài khoản quản trị từ biến môi trường.');
+  }
+  server.listen(PORT, '0.0.0.0', () => {
+    console.log(`Website:  http://localhost:${PORT}\nQuản trị: http://localhost:${PORT}/login`);
+    if (!read('admin')) console.log(`\nChưa có tài khoản quản trị. Mã cài đặt: ${setupCode}`);
+  });
+})().catch(e => { console.error(e); process.exit(1); });
