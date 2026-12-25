@@ -1,0 +1,1 @@
+{"name":"goc-on-bai","version":"1.0.0","private":true,"description":"Website quán trà sữa, cà phê học bài","scripts":{"start":"node server.js","reset-admin":"node server.js --reset-admin"},"engines":{"node":">=18"}}
